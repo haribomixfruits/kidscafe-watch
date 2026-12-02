@@ -1,0 +1,40 @@
+name: kidscafe-watch
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "once=감시 1회, dump=달력 읽기 확인, test=알림 테스트"
+        default: "dump"
+        type: choice
+        options:
+          - dump
+          - test
+          - once
+
+concurrency:
+  group: kidscafe
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 이전 상태 불러오기
+        uses: actions/cache@v4
+        with:
+          path: state.json
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+
+      - name: 실행
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          KC_DAYS: ${{ vars.KC_DAYS }}
+          KC_SESS: ${{ vars.KC_SESS }}
+        run: python3 kidscafe_watch.py --${{ github.event.inputs.mode || 'once' }}
